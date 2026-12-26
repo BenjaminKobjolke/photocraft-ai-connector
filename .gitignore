@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Machine-local
+.claude/
+claude-plans/
+coding-rules.json
+graphify-out/
+src/graphify-out/
+code_analysis_results/
+tickets/
+tmp/
+/PLAN.md
+/PLAN_*.md
+/HANDOFF.md

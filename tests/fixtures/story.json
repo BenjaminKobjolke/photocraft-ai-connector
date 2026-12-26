@@ -1,0 +1,17 @@
+[
+  {
+    "id": "01",
+    "slug": "frage",
+    "top": [
+      ["Body", "Für dich:\n„Was wäre, wenn?“", { "mark": "Was wäre", "indent": 80 }],
+      ["Hero", "Jetzt anfangen", { "color": "#edefee" }]
+    ],
+    "bottom": [["Bottom Body", "Bis bald"]],
+    "art": [540, 1190, 103],
+    "gap": 40,
+    "fade": 60,
+    "shade": 88,
+    "logo": [30, -200]
+  },
+  { "id": "02", "slug": "kurz", "top": [["Hero", "Nur oben"]] }
+]

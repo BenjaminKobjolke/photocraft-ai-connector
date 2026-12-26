@@ -1,0 +1,104 @@
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from photocraft_connector import story
+from photocraft_connector.errors import ConnectorError
+
+
+def frame(**changes: Any) -> dict[str, Any]:
+    return {"id": "01", "slug": "a", "top": [["Hero", "Hi"]], **changes}
+
+
+@pytest.fixture
+def layout(fixtures: Path) -> story.Layout:
+    return story.load_layout(fixtures / "layout.json")
+
+
+def test_template_is_relative_to_the_layout(layout: story.Layout, fixtures: Path) -> None:
+    assert Path(layout.template) == fixtures / "scene.psd"
+
+
+def test_commands_of_a_frame(layout: story.Layout, fixtures: Path) -> None:
+    page = story.load_frames(fixtures / "story.json")[0]
+    commands = story.document(page, layout, Path("folder")).commands
+    bold, regular, hero = {"wght": 700, "wdth": 100}, {"wght": 400, "wdth": 100}, {"wght": 900, "wdth": 115}
+    assert commands == [
+        ("layer.select", {"name": "Background"}),
+        (
+            "file.placeEmbedded",
+            {"path": "folder/art/01-frage.png", "center": [540, 1190], "scale": 103, "smartObject": False},
+        ),
+        ("layer.setProps", {"name": "Art"}),
+        ("layer.select", {"name": "Body"}),
+        ("type.edit", {"text": "Für dich:\n„Was wäre, wenn?“", "box": [170, 250, 840, 183]}),
+        ("type.setStyle", {"variations": regular}),
+        ("type.setStyle", {"range": [11, 19], "variations": bold, "color": "#a8ff00"}),
+        ("layer.select", {"name": "Hero"}),
+        ("type.edit", {"text": "Jetzt anfangen", "box": [90, 412, 920, 164]}),
+        ("type.setStyle", {"variations": hero, "color": "#edefee"}),
+        ("layer.select", {"name": "Bottom Body"}),
+        ("type.edit", {"text": "Bis bald", "box": [90, 1519, 920, 122]}),
+        ("type.setStyle", {"variations": regular}),
+        ("layer.select", {"name": "Accent"}),
+        ("layer.setProps", {"visible": False}),
+        ("layer.select", {"name": "Bottom Accent"}),
+        ("layer.setProps", {"visible": False}),
+        ("layer.select", {"name": "Shade Top"}),
+        ("gradient.fill.set", {"transparency": [[0, 0], [0.7115, 0], [0.7427, 88], [1, 88]]}),
+        ("layer.select", {"name": "Shade Bottom"}),
+        ("gradient.fill.set", {"transparency": [[0, 88], [0.2089, 88], [0.2401, 0], [1, 0]]}),
+        ("layer.select", {"name": "Logo"}),
+        ("layer.setProps", {"visible": True}),
+        ("layer.translate", {"dx": 30, "dy": -200}),
+        ("layer.select", {"name": "Web Icon"}),
+        ("layer.setProps", {"visible": True}),
+        ("layer.translate", {"dx": 30, "dy": -200}),
+        ("layer.select", {"name": "Web"}),
+        ("layer.setProps", {"visible": True}),
+        ("layer.translate", {"dx": 30, "dy": -200}),
+    ]
+
+
+def test_defaults_come_from_the_layout(layout: story.Layout, fixtures: Path) -> None:
+    commands = story.document(story.load_frames(fixtures / "story.json")[1], layout, Path("folder")).commands
+    assert commands[1][1]["center"] == [540, 960] and commands[1][1]["scale"] == 100
+    assert commands[-3:] == [
+        ("gradient.fill.set", {"transparency": [[0, 0], [0.7125, 0], [0.8271, 78], [1, 78]]}),
+        ("layer.select", {"name": "Shade Bottom"}),
+        ("layer.setProps", {"visible": False}),
+    ]
+
+
+@pytest.mark.parametrize(
+    "entry, message",
+    [
+        (frame(bottom=[["Hero", "Again"]]), "layer Hero is used twice"),
+        (frame(top=[["Heading", "Hi"]]), "layer Heading is not in the layout"),
+        (frame(top=[["Hero", "Hi", {"mark": "Ho"}]]), "mark 'Ho' is not in the text"),
+        (frame(top=[["Hero", "Hi", {"colour": "#fff"}]]), "colour"),
+        (frame(fad=3), "fad"),
+        ({"id": "01", "top": []}, "slug"),
+        ("01", "01"),
+    ],
+)
+def test_bad_frames(entry: Any, message: str, layout: story.Layout, tmp_path: Path) -> None:
+    (tmp_path / "story.json").write_text(json.dumps([entry]), encoding="utf-8")
+    with pytest.raises(ConnectorError, match=message):
+        for page in story.load_frames(tmp_path / "story.json"):
+            story.document(page, layout, tmp_path)
+
+
+def test_bad_layout(tmp_path: Path) -> None:
+    (tmp_path / "layout.json").write_text('{"template": "scene.psd", "layers": {}}', encoding="utf-8")
+    with pytest.raises(ConnectorError, match="mark_color"):
+        story.load_layout(tmp_path / "layout.json")
+
+
+def test_unknown_id(fixtures: Path, tmp_path: Path) -> None:
+    shutil.copy(fixtures / "story.json", tmp_path)
+    with pytest.raises(ConnectorError, match="no frame 09"):
+        story.build_story(tmp_path, fixtures / "layout.json", ["01", "09"])

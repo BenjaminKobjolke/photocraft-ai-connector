@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "derivedFrom": "FastCalculator gui/themes.py Dracula theme: background #282a36, foreground #f8f8f2, purple #bd93f9, pink #ff79c6. Panel background lightened toward charcoal so the recording and panel read as separate surfaces; headline set in Segoe UI Black for legibility at 62 px.",
+  "canvas": { "width": 1920, "height": 1080 },
+  "background": "#14151d",
+  "footage": {
+    "x": 64,
+    "y": 80,
+    "width": 1131,
+    "height": 920,
+    "sourceWindow": {
+      "reference": { "width": 1920, "height": 1080 },
+      "x": 76,
+      "y": 137,
+      "width": 907,
+      "height": 738
+    }
+  },
+  "footagePresets": {
+    "help": {
+      "sourceWindow": {
+        "reference": { "width": 1920, "height": 1080 },
+        "x": 1041,
+        "y": 43,
+        "width": 867,
+        "height": 877
+      }
+    },
+    "fman": {
+      "sourceWindow": {
+        "reference": { "width": 1920, "height": 1080 },
+        "x": 50,
+        "y": 53,
+        "width": 1838,
+        "height": 991
+      }
+    }
+  },
+  "panel": {
+    "x": 1240,
+    "y": 80,
+    "width": 616,
+    "height": 920,
+    "padding": 44,
+    "radius": 28,
+    "background": "#232532",
+    "border": "#343747",
+    "borderWidth": 2,
+    "accent": { "width": 68, "height": 8, "radius": 4, "gap": 26, "color": "#bd93f9" },
+    "headline": {
+      "fontFamily": "Segoe UI",
+      "fontStyle": "Black",
+      "fontSize": 62,
+      "lineHeight": 1.12,
+      "color": "#f8f8f2",
+      "maxLines": 4,
+      "maxCharsPerLine": 18
+    },
+    "fact": { "fontSize": 54, "fontStyle": "Black", "color": "#ff79c6", "marginTop": 18 },
+    "steps": { "fontSize": 26, "fontStyle": "Semibold", "color": "#8b8fa8" },
+    "image": {
+      "marginTop": 28,
+      "radius": 22,
+      "fit": "cover",
+      "background": "#1b1c26",
+      "border": "#343747",
+      "borderWidth": 2
+    }
+  },
+  "short": {
+    "canvas": { "width": 1080, "height": 1920 },
+    "footage": { "x": 0, "y": 505, "width": 1080, "height": 880 },
+    "captionY": 0.295,
+    "captionSize": 0.036,
+    "panel": {
+      "x": 20,
+      "y": 80,
+      "width": 1040,
+      "height": 410,
+      "headline": { "fontSize": 80 },
+      "image": { "side": 410 }
+    }
+  },
+  "fade": { "seconds": 0.3, "ease": [0.3333, 0, 0.6667, 0.3333] },
+  "headlineRules": {
+    "maxWords": 4,
+    "maxChars": 32,
+    "casing": "sentence case, no final period",
+    "language": "the spoken language of the video",
+    "firstBeat": "hook: the promise or problem of the whole video"
+  },
+  "imagePrompt": {
+    "width": 1024,
+    "height": 1024,
+    "prefix": "Editorial illustration for a software video, one clear hero object, bold simple shapes, strong contrast, dark background. ",
+    "style": " Flat vector illustration, Dracula palette: deep charcoal #232532 background, purple #bd93f9, pink #ff79c6, cyan #8be9fd, white #f8f8f2. No text, no words, no letters, no numbers, no logos, no screenshots.",
+    "when": "Only when a concrete object, situation or comparison becomes clearer with a picture; skip abstract claims."
+  }
+}

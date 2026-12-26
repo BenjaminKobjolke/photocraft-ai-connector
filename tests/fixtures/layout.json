@@ -1,0 +1,20 @@
+{
+  "template": "scene.psd",
+  "mark_color": "#a8ff00",
+  "top": 250,
+  "bottom": 1580,
+  "left": 90,
+  "right": 1010,
+  "height": 1920,
+  "gap": 28,
+  "fade": 220,
+  "shade": 78,
+  "art": [540, 960, 100],
+  "layers": {
+    "Hero": { "leading": 82, "axes": { "wght": 900, "wdth": 115 }, "mark_axes": { "wght": 900, "wdth": 115 } },
+    "Body": { "leading": 61, "axes": { "wght": 400, "wdth": 100 }, "mark_axes": { "wght": 700, "wdth": 100 } },
+    "Accent": { "leading": 66, "axes": { "wght": 700, "wdth": 100 }, "mark_axes": { "wght": 700, "wdth": 100 } },
+    "Bottom Accent": { "leading": 66, "axes": { "wght": 700, "wdth": 100 }, "mark_axes": { "wght": 700, "wdth": 100 } },
+    "Bottom Body": { "leading": 61, "axes": { "wght": 400, "wdth": 100 }, "mark_axes": { "wght": 700, "wdth": 100 } }
+  }
+}
