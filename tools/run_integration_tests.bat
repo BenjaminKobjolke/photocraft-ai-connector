@@ -1,4 +1,5 @@
 @echo off
+setlocal
 echo ========================================
 echo  PhotoCraft AI Connector - Run Integration Tests
 echo ========================================
@@ -14,7 +15,10 @@ if %ERRORLEVEL% neq 0 (
 
 echo Running integration tests...
 echo.
-uv run pytest tests/integration -v
+if /i "%~1"=="--watcher" set "TICKETS_WATCHER_COMMAND_RUN=1"
+set "PYTEST_TIMEOUT_ARG="
+if "%TICKETS_WATCHER_COMMAND_RUN%"=="1" set "PYTEST_TIMEOUT_ARG= --timeout=120"
+uv run pytest tests/integration -v%PYTEST_TIMEOUT_ARG%
 set TESTRESULT=%ERRORLEVEL%
 if %TESTRESULT% neq 0 (
     echo.
