@@ -55,7 +55,7 @@ def _parser() -> argparse.ArgumentParser:
     command.set_defaults(handler=_headlines)
 
     command = commands.add_parser("story", help="build the frames of a story: PSD, PNG and the JPEG to post")
-    command.add_argument("folder", help="story folder with story.json and art/<id>-<slug>.png")
+    command.add_argument("folder", help="story folder with story.json and its pictures art/<id>-<slug>.png")
     command.add_argument("--layout", required=True, help="the brand's layout.json")
     command.add_argument("ids", nargs="*", help="frame ids, e.g. 05 07 (default: all)")
     command.set_defaults(handler=_story)

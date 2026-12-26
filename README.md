@@ -39,8 +39,8 @@ Writes `base.png` (the empty card) and `beat_NN.png` for each entry of `beats`, 
 
 ### story
 
-Reads `<folder>/story.json` and `<folder>/art/<id>-<slug>.png`. Writes `<folder>/<id>-<slug>.psd`, `.png` and
-`<folder>/whatsapp/<id>-<slug>.jpg`, four frames at a time.
+Reads `<folder>/story.json` and, for every frame without a `background`, the picture `<folder>/art/<id>-<slug>.png`.
+Writes `<folder>/<id>-<slug>.psd`, `.png` and `<folder>/whatsapp/<id>-<slug>.jpg`, four frames at a time.
 
 `story.json` is a list of frames; each text is `[template layer, text, options]`:
 
@@ -73,6 +73,7 @@ Reads `<folder>/story.json` and `<folder>/art/<id>-<slug>.png`. Writes `<folder>
 | `fade` | length of the shade's fade, in px |
 | `shade` | opacity of the text shade, in percent |
 | `logo` | shows logo and web address, moved by `[dx, dy]` px |
+| `background` | colour `"#rrggbb"` instead of a picture, without shades; not together with `art`, `fade` or `shade` |
 
 Each layer may be used once per frame, in `top` or `bottom`; unused layers are hidden. An unknown key is an error.
 

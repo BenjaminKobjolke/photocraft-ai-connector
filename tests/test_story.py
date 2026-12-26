@@ -73,6 +73,26 @@ def test_defaults_come_from_the_layout(layout: story.Layout, fixtures: Path) -> 
     ]
 
 
+def test_background_colour_replaces_the_picture(layout: story.Layout, tmp_path: Path) -> None:
+    entry = frame(bottom=[["Body", "Bye"]], background="#203040", logo=[0, 0])
+    (tmp_path / "story.json").write_text(json.dumps([entry]), encoding="utf-8")
+    commands = story.document(story.load_frames(tmp_path / "story.json")[0], layout, tmp_path).commands
+    assert commands[:3] == [
+        ("layer.select", {"name": "Background"}),
+        ("layer.newFillLayer.solidColor", {"color": "#203040"}),
+        ("layer.setProps", {"name": "Background Color"}),
+    ]
+    shades = commands.index(("layer.select", {"name": "Shade Top"}))
+    assert commands[shades : shades + 5] == [
+        ("layer.select", {"name": "Shade Top"}),
+        ("layer.setProps", {"visible": False}),
+        ("layer.select", {"name": "Shade Bottom"}),
+        ("layer.setProps", {"visible": False}),
+        ("layer.select", {"name": "Logo"}),
+    ]
+    assert not {"file.placeEmbedded", "gradient.fill.set"} & {command for command, _ in commands}
+
+
 @pytest.mark.parametrize(
     "entry, message",
     [
@@ -81,6 +101,14 @@ def test_defaults_come_from_the_layout(layout: story.Layout, fixtures: Path) -> 
         (frame(top=[["Hero", "Hi", {"mark": "Ho"}]]), "mark 'Ho' is not in the text"),
         (frame(top=[["Hero", "Hi", {"colour": "#fff"}]]), "colour"),
         (frame(fad=3), "fad"),
+        (frame(background="nocolour"), "01-a: background 'nocolour'"),
+        (frame(background="#20304"), "01-a: background '#20304'"),
+        (frame(background="#203040\n"), "01-a: background '#203040"),
+        (frame(background=""), "01-a: background ''"),
+        (frame(background=203040), "01-a: background 203040"),
+        (frame(background="#203040", art=[540, 960, 100]), "01-a: art has no effect"),
+        (frame(background="#203040", fade=0), "01-a: fade has no effect"),
+        (frame(background="#203040", shade=0), "01-a: shade has no effect"),
         ({"id": "01", "top": []}, "slug"),
         ("01", "01"),
     ],

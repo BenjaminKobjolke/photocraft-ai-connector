@@ -4,6 +4,7 @@ The template holds the layers named below and one text layer for every entry of 
 The keys of both files are the fields of the dataclasses; README.md describes them.
 """
 
+import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -16,6 +17,7 @@ from photocraft_connector.errors import ConnectorError
 from photocraft_connector.json_file import load_json
 
 BACKGROUND, ART, SHADE_TOP, SHADE_BOTTOM = "Background", "Art", "Shade Top", "Shade Bottom"
+BACKGROUND_COLOR = "Background Color"
 LOGO_LAYERS = ("Logo", "Web Icon", "Web")
 
 Axes = dict[str, float]
@@ -70,6 +72,7 @@ class Frame:
     fade: int | None = None
     shade: int | None = None
     logo: Sequence[int] | None = None  # show logo and web address, moved by (dx, dy)
+    background: str | None = None  # #rrggbb, instead of a picture and its shades
 
     @property
     def stem(self) -> str:
@@ -106,12 +109,16 @@ def _frame(entry: Any, path: Path) -> Frame:
 
 def document(frame: Frame, layout: Layout, folder: Path) -> TemplateDoc:
     """The commands that turn the template into one frame."""
+    _check(frame, layout)
     doc = TemplateDoc(layout.template)
     doc.cmd("layer.select", name=BACKGROUND)
-    x, y, scale = layout.art if frame.art is None else frame.art
-    doc.place(folder / "art" / f"{frame.stem}.png", [x, y], scale, ART)
+    if frame.background is None:
+        x, y, scale = layout.art if frame.art is None else frame.art
+        doc.place(folder / "art" / f"{frame.stem}.png", [x, y], scale, ART)
+    else:
+        doc.cmd("layer.newFillLayer.solidColor", color=frame.background)
+        doc.cmd("layer.setProps", name=BACKGROUND_COLOR)
 
-    _check(frame, layout)
     gap = layout.gap if frame.gap is None else frame.gap
     top_end = layout.top + _height(frame.top, layout, gap)
     bottom_start = layout.bottom - _height(frame.bottom, layout, gap)
@@ -122,8 +129,7 @@ def document(frame: Frame, layout: Layout, folder: Path) -> TemplateDoc:
     used = {text.layer for text in frame.top + frame.bottom}
     for layer in layout.layers:
         if layer not in used:
-            doc.cmd("layer.select", name=layer)
-            doc.cmd("layer.setProps", visible=False)
+            _hide(doc, layer)
 
     # Gradient positions run from 0 at the bottom of the frame to 1 at the top.
     def at(y: float) -> float:
@@ -131,14 +137,18 @@ def document(frame: Frame, layout: Layout, folder: Path) -> TemplateDoc:
 
     shade = layout.shade if frame.shade is None else frame.shade
     fade = layout.fade if frame.fade is None else frame.fade
-    doc.cmd("layer.select", name=SHADE_TOP)
-    doc.cmd("gradient.fill.set", transparency=[[0, 0], [at(top_end + fade), 0], [at(top_end), shade], [1, shade]])
-    doc.cmd("layer.select", name=SHADE_BOTTOM)
-    if frame.bottom:
+    # The shades are black fades that keep text readable on a picture; on a colour they would show.
+    if frame.background is None:
+        doc.cmd("layer.select", name=SHADE_TOP)
+        doc.cmd("gradient.fill.set", transparency=[[0, 0], [at(top_end + fade), 0], [at(top_end), shade], [1, shade]])
+    else:
+        _hide(doc, SHADE_TOP)
+    if frame.background is None and frame.bottom:
+        doc.cmd("layer.select", name=SHADE_BOTTOM)
         stops = [[0, shade], [at(bottom_start), shade], [at(bottom_start - fade), 0], [1, 0]]
         doc.cmd("gradient.fill.set", transparency=stops)
     else:
-        doc.cmd("layer.setProps", visible=False)
+        _hide(doc, SHADE_BOTTOM)
     if frame.logo is not None:
         dx, dy = frame.logo
         for layer in LOGO_LAYERS:
@@ -148,7 +158,19 @@ def document(frame: Frame, layout: Layout, folder: Path) -> TemplateDoc:
     return doc
 
 
+def _hide(doc: TemplateDoc, layer: str) -> None:
+    doc.cmd("layer.select", name=layer)
+    doc.cmd("layer.setProps", visible=False)
+
+
 def _check(frame: Frame, layout: Layout) -> None:
+    if frame.background is not None:
+        # PhotoCraft takes any string as a colour without an error. str(): JSON may hold a number here.
+        if not re.fullmatch("#[0-9a-fA-F]{6}", str(frame.background)):
+            raise ConnectorError(f"{frame.stem}: background {frame.background!r} is not a colour like #203040")
+        for key in ("art", "fade", "shade"):
+            if getattr(frame, key) is not None:
+                raise ConnectorError(f"{frame.stem}: {key} has no effect with background, which replaces the picture")
     used: set[str] = set()
     for text in frame.top + frame.bottom:
         if text.layer not in layout.layers:
