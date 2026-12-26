@@ -50,3 +50,32 @@ Packaged Python code that drives `photocraft-cli`. Two commands, `photocraft-con
 
 Checks: `tools\run_tests.bat`, `uv run ruff check`, `uv run ruff format --check`, `uv run mypy src`. No Python import
 may have side effects, and the package must import under `python -I`.
+
+## Post-Implementation Code Analysis
+
+After **any** of the following events, you MUST run the changed-file analyzer and fix every reported issue before considering the work complete:
+
+- A new feature has been implemented
+- A plan from `claude-plans/` has been finished
+- A bug has been fixed
+
+### How to run
+
+```bash
+powershell -Command "cd 'D:\GIT\BenjaminKobjolke\photocraft-ai-connector'; cmd /c '.\tools\analyze_changed_and_new_files.bat'"
+```
+
+This invokes cli-code-analyzer with `--only-changed`, so it reports only on files new or modified vs git `HEAD` (including untracked, excluding deletes). Project-wide analyzers still run; only the report is filtered.
+
+### When to run the full analyzer instead
+
+Run `tools/analyze_code.bat` (whole tree) instead of the changed-files bat for: an explicit audit request (`/analyze:run-and-fix`), exception maintenance (`/analyze:improve-exceptions`), before a release/merge, after refactors that touch shared code, or when the working tree is clean vs `HEAD` (a changed-files run would report nothing).
+
+### Workflow
+
+1. Run the bat above.
+2. Read the reports under `code_analysis_results/`. Reports are per-rule CSV files (one per tool that found issues), e.g. `ruff_analyze.csv`, `line_count_report.csv`, and `duplicate_code.csv`. There is no Markdown report, and a missing CSV means that rule found nothing.
+3. Fix every error and warning that applies to your changes.
+4. Rerun until clean. The result cache self-invalidates when source files change, so reruns after fixes are fresh.
+
+If the bat does not exist, run `/analyze:enforce-post-feature-workflow` to install it.
