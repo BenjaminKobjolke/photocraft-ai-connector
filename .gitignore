@@ -10,6 +10,7 @@ dist/
 
 # Machine-local
 .claude/
+tools/analyze_code_config.bat
 claude-plans/
 coding-rules.json
 graphify-out/
