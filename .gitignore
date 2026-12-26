@@ -20,3 +20,5 @@ tmp/
 /PLAN.md
 /PLAN_*.md
 /HANDOFF.md
+tmp/commit_msg.tmp
+.reasonix/
