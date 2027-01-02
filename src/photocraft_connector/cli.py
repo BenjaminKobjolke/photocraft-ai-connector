@@ -40,7 +40,7 @@ def _headlines(args: argparse.Namespace) -> None:
 
 
 def _story(args: argparse.Namespace) -> None:
-    story.build_story(Path(args.folder), Path(args.layout), args.ids)
+    story.build_story(Path(args.folder), Path(args.layout), args.ids, posts_folder=args.posts_folder)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -57,6 +57,7 @@ def _parser() -> argparse.ArgumentParser:
     command = commands.add_parser("story", help="build the frames of a story: PSD, PNG and the JPEG to post")
     command.add_argument("folder", help="story folder with story.json and its pictures art/<id>-<slug>.png")
     command.add_argument("--layout", required=True, help="the brand's layout.json")
+    command.add_argument("--posts-folder", help="folder name for the JPEGs (default: posts_folder of the layout)")
     command.add_argument("ids", nargs="*", help="frame ids, e.g. 05 07 (default: all)")
     command.set_defaults(handler=_story)
     return parser

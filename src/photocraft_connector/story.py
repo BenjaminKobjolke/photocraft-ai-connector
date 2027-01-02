@@ -8,7 +8,7 @@ import re
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 from photocraft_connector.app_logger import AppLogger
@@ -48,6 +48,14 @@ class Layout:
     shade: int  # opacity of the text shade in percent
     art: Sequence[float]  # centre x, centre y, scale in percent
     layers: dict[str, Layer]
+    posts_folder: str = "whatsapp"  # folder in the story folder for the JPEGs to post
+
+    def __post_init__(self) -> None:
+        name = self.posts_folder
+        # Windows drops dots and spaces at the end of a name, so ".. " would be the parent folder.
+        plain = isinstance(name, str) and re.fullmatch(r'[^<>:"/\\|?*\x00-\x1f]*[^<>:"/\\|?*\x00-\x1f. ]', name)
+        if not plain or PureWindowsPath(name).is_reserved():
+            raise ConnectorError(f"posts_folder {name!r} is not one plain folder name")
 
 
 @dataclass(frozen=True)
@@ -79,9 +87,12 @@ class Frame:
         return f"{self.id}-{self.slug}"
 
 
-def load_layout(path: Path) -> Layout:
+def load_layout(path: Path, *, posts_folder: str | None = None) -> Layout:
+    """Read layout.json; `posts_folder` replaces the one of the file."""
     data = load_json(path)
     try:
+        if posts_folder is not None:
+            data = {**data, "posts_folder": posts_folder}
         layers = {name: Layer(**layer) for name, layer in data["layers"].items()}
         return Layout(**{**data, "layers": layers, "template": str(path.parent / data["template"])})
     except (AttributeError, KeyError, TypeError) as error:
@@ -201,8 +212,8 @@ def _set_text(doc: TemplateDoc, layout: Layout, text: Text, y: int) -> None:
 
 
 def build(frame: Frame, layout: Layout, folder: Path) -> None:
-    """Write <stem>.psd and <stem>.png into the story folder and the JPEG to post into its whatsapp folder."""
-    png, jpg = folder / f"{frame.stem}.png", folder / "whatsapp" / f"{frame.stem}.jpg"
+    """Write <stem>.psd and <stem>.png into the story folder and the JPEG to post into its posts folder."""
+    png, jpg = folder / f"{frame.stem}.png", folder / layout.posts_folder / f"{frame.stem}.jpg"
     document(frame, layout, folder).save(png)
     jpg.parent.mkdir(exist_ok=True)
     ffmpeg = ["ffmpeg", "-v", "error", "-y", "-i", str(png), "-pix_fmt", "yuvj444p", "-q:v", "2", str(jpg)]
@@ -210,9 +221,12 @@ def build(frame: Frame, layout: Layout, folder: Path) -> None:
     AppLogger.info(f"built {frame.stem}")
 
 
-def build_story(folder: Path, layout_path: Path, ids: Sequence[str] = ()) -> None:
-    """Build the frames of <folder>/story.json, four at a time; `ids` limits it to these frames."""
-    layout, frames = load_layout(layout_path), load_frames(folder / "story.json")
+def build_story(folder: Path, layout_path: Path, ids: Sequence[str] = (), *, posts_folder: str | None = None) -> None:
+    """Build the frames of <folder>/story.json, four at a time; `ids` limits it to these frames.
+
+    `posts_folder` names the folder of the JPEGs instead of the layout's.
+    """
+    layout, frames = load_layout(layout_path, posts_folder=posts_folder), load_frames(folder / "story.json")
     unknown = set(ids) - {frame.id for frame in frames}
     if unknown:
         raise ConnectorError(f"{folder / 'story.json'} has no frame {', '.join(sorted(unknown))}")

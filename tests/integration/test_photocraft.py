@@ -78,6 +78,8 @@ def test_story_frame_without_a_picture(fixtures: Path, tmp_path: Path) -> None:
     shutil.copy(fixtures / "layout.json", tmp_path)
     entry = {"id": "01", "slug": "a", "top": [["Hero", "Hi"]], "background": "#203040"}
     (tmp_path / "story.json").write_text(json.dumps([entry]), encoding="utf-8")
-    story.build_story(tmp_path, tmp_path / "layout.json")
+    story.build_story(tmp_path, tmp_path / "layout.json", posts_folder="instagram")
     found = kinds(tmp_path / "01-a.psd")
     assert found["Background Color"] == "Fill" and found["Hero"] == "Type" and "Art" not in found
+    assert (tmp_path / "instagram" / "01-a.jpg").read_bytes()[:2] == b"\xff\xd8"
+    assert not (tmp_path / "whatsapp").exists()

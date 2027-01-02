@@ -24,7 +24,7 @@ install.bat
 
 ```bash
 uv run photocraft-connector headlines <headlines.json> --style <style.json> --out <folder> [--only 1,3]
-uv run photocraft-connector story <story folder> --layout <layout.json> [id ...]
+uv run photocraft-connector story <story folder> --layout <layout.json> [--posts-folder <name>] [id ...]
 ```
 
 From another folder: `uv run --project "D:/GIT/BenjaminKobjolke/photocraft-ai-connector" photocraft-connector ...`, or
@@ -40,7 +40,10 @@ Writes `base.png` (the empty card) and `beat_NN.png` for each entry of `beats`, 
 ### story
 
 Reads `<folder>/story.json` and, for every frame without a `background`, the picture `<folder>/art/<id>-<slug>.png`.
-Writes `<folder>/<id>-<slug>.psd`, `.png` and `<folder>/whatsapp/<id>-<slug>.jpg`, four frames at a time.
+Writes `<folder>/<id>-<slug>.psd`, `.png` and `<folder>/<posts folder>/<id>-<slug>.jpg`, four frames at a time.
+
+The posts folder is `--posts-folder`, else `posts_folder` of the layout, else `whatsapp`. It must be one plain folder
+name, not a path.
 
 `story.json` is a list of frames; each text is `[template layer, text, options]`:
 
@@ -77,7 +80,7 @@ Writes `<folder>/<id>-<slug>.psd`, `.png` and `<folder>/whatsapp/<id>-<slug>.jpg
 
 Each layer may be used once per frame, in `top` or `bottom`; unused layers are hidden. An unknown key is an error.
 
-`layout.json` holds the brand's values and lies beside its template PSD. All keys are required:
+`layout.json` holds the brand's values and lies beside its template PSD. All keys except `posts_folder` are required:
 
 | Key | Meaning |
 |---|---|
@@ -87,6 +90,7 @@ Each layer may be used once per frame, in `top` or `bottom`; unused layers are h
 | `height` | height of the template |
 | `gap`, `fade`, `shade`, `art` | defaults of the frame keys above |
 | `layers` | per text layer: `leading`, font `axes`, and `mark_axes` for a marked phrase |
+| `posts_folder` | optional: folder for the JPEGs inside the story folder, default `whatsapp` |
 
 Besides its text layers the template needs the layers `Background`, `Shade Top`, `Shade Bottom` (gradient fills), `Logo`,
 `Web Icon` and `Web`. Example: `tests/fixtures/layout.json`.
@@ -104,7 +108,7 @@ photocraft-ai-connector = { path = "../photocraft-ai-connector", editable = true
 | `headlines.render_beat(style, beat, out, base_dir=".")` | one state; returns the PNG's path |
 | `headlines.layers(style, beat=None, lines=1, picture=None, size=None)` | the `Doc` of one state, nothing rendered |
 | `banner.panel(look, kicker, title, output, art)` | banner PNG and PSD; `output` and `art` are `Path`s |
-| `story.build_story(folder, layout_path, ids=())` | the `story` command |
+| `story.build_story(folder, layout_path, ids=(), *, posts_folder=None)` | the `story` command |
 | `client.Doc` | a new document: `cmd()`, `place()`, `args()`, `.commands`, `measure()`, `save(png)` |
 | `errors.ConnectorError` | every expected failure |
 

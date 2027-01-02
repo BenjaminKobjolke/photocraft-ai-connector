@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -130,3 +131,54 @@ def test_unknown_id(fixtures: Path, tmp_path: Path) -> None:
     shutil.copy(fixtures / "story.json", tmp_path)
     with pytest.raises(ConnectorError, match="no frame 09"):
         story.build_story(tmp_path, fixtures / "layout.json", ["01", "09"])
+
+
+@pytest.fixture
+def jpgs(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """The JPEGs that ffmpeg is told to write; nothing is rendered."""
+    paths: list[Path] = []
+    monkeypatch.setattr(story.TemplateDoc, "save", lambda self, png: None)
+    monkeypatch.setattr(story, "execute", lambda args, name: paths.append(Path(args[-1])))
+    return paths
+
+
+def story_folder(folder: Path, fixtures: Path, **keys: Any) -> Path:
+    """A story of one frame; returns its layout.json, which has `keys` besides those of the fixture."""
+    (folder / "story.json").write_text(json.dumps([frame()]), encoding="utf-8")
+    data = json.loads((fixtures / "layout.json").read_text(encoding="utf-8"))
+    (folder / "layout.json").write_text(json.dumps({**data, **keys}), encoding="utf-8")
+    return folder / "layout.json"
+
+
+@pytest.mark.parametrize(
+    "keys, argument, expected",
+    [
+        ({}, None, "whatsapp"),
+        ({"posts_folder": "instagram"}, None, "instagram"),
+        ({}, "instagram", "instagram"),
+        ({"posts_folder": "instagram"}, "whatsapp", "whatsapp"),
+        ({"posts_folder": "../x"}, "whatsapp", "whatsapp"),
+    ],
+)
+def test_posts_folder(
+    keys: dict[str, Any], argument: str | None, expected: str, fixtures: Path, tmp_path: Path, jpgs: list[Path]
+) -> None:
+    story.build_story(tmp_path, story_folder(tmp_path, fixtures, **keys), posts_folder=argument)
+    assert jpgs == [tmp_path / expected / "01-a.jpg"]
+    assert jpgs[0].parent.is_dir()
+
+
+BAD_FOLDERS = ["", ".", "..", "a/b", "a\\b", "/a", "C:", "C:a", "a:b", "a.", "a ", "a\n", "NUL.jpg"]
+
+
+@pytest.mark.parametrize(
+    "keys, argument",
+    [({"posts_folder": value}, None) for value in [*BAD_FOLDERS, None, 5, ["a"]]] + [({}, bad) for bad in BAD_FOLDERS],
+)
+def test_bad_posts_folder(
+    keys: dict[str, Any], argument: str | None, fixtures: Path, tmp_path: Path, jpgs: list[Path]
+) -> None:
+    value = keys.get("posts_folder", argument)
+    with pytest.raises(ConnectorError, match=re.escape(f"posts_folder {value!r}")):
+        story.build_story(tmp_path, story_folder(tmp_path, fixtures, **keys), posts_folder=argument)
+    assert jpgs == []

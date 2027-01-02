@@ -34,11 +34,14 @@ def test_headlines_prints_the_result(
     assert seen == {"beats": [{"headline": "One"}], "out_dir": "out", "base_dir": source.parent, "only": {1, 3}}
 
 
-def test_story_arguments(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+@pytest.mark.parametrize("option, name", [([], None), (["--posts-folder", "instagram"], "instagram")])
+def test_story_arguments(
+    option: list[str], name: str | None, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     seen: list[Any] = []
-    monkeypatch.setattr(story, "build_story", lambda *args: seen.extend(args))
-    assert cli.main(["story", "folder", "--layout", "layout.json", "05", "07"]) == 0
-    assert seen == [Path("folder"), Path("layout.json"), ["05", "07"]]
+    monkeypatch.setattr(story, "build_story", lambda *args, **options: seen.extend([*args, options]))
+    assert cli.main(["story", "folder", "--layout", "layout.json", *option, "05", "07"]) == 0
+    assert seen == [Path("folder"), Path("layout.json"), ["05", "07"], {"posts_folder": name}]
     assert capsys.readouterr().out == ""
 
 
@@ -59,7 +62,7 @@ def test_usage_errors_exit_with_2(args: list[str]) -> None:
 
 
 def test_expected_failure_exits_with_1(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
-    def fail(*args: Any) -> None:
+    def fail(*args: Any, **options: Any) -> None:
         raise ConnectorError("the reason")
 
     monkeypatch.setattr(story, "build_story", fail)
